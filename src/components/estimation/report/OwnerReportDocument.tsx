@@ -4,7 +4,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
 import "@/styles/estimation-report.css";
 import {
-  formatDateFr, formatDistance, formatEur, formatPct, UNAVAILABLE, UNKNOWN,
+  formatDateFr, formatDistance, formatEur, formatPct, UNAVAILABLE,
   type EstimationReportData, type ReportPageKey, type ReportSeason, type ReportComparable,
   type ReportPhoto,
 } from "@/lib/estimation-locative/report-data";
@@ -52,25 +52,19 @@ function Page({ data, index, total, title, children, className }: {
 const SeasonCard = ({ s }: { s: ReportSeason }) => (
   <div className="er-season">
     <div className="er-season-label">{s.label}</div>
-    <div className={`er-season-price ${s.price_recommended === null ? "er-na" : ""}`}>
-      {s.price_recommended !== null ? formatEur(s.price_recommended) : UNKNOWN}
-    </div>
-    {s.price_recommended !== null && <div className="er-season-unit">par nuit</div>}
+    {s.price_recommended !== null && (
+      <>
+        <div className="er-season-price">{formatEur(s.price_recommended)}</div>
+        <div className="er-season-unit">par nuit</div>
+      </>
+    )}
     <div className="er-season-meta">
-      <div>
-        <span>Occupation estimée</span>
-        <span className={s.occupancy_pct === null ? "er-na" : "er-num"}>
-          {s.occupancy_pct !== null ? formatPct(s.occupancy_pct) : UNKNOWN}
-        </span>
-      </div>
-      <div>
-        <span>Fourchette</span>
-        <span className={s.price_min === null || s.price_max === null ? "er-na" : "er-num"}>
-          {s.price_min !== null && s.price_max !== null
-            ? `${formatEur(s.price_min)} – ${formatEur(s.price_max)}`
-            : UNKNOWN}
-        </span>
-      </div>
+      {s.occupancy_pct !== null && (
+        <div><span>Occupation estimée</span><span className="er-num">{formatPct(s.occupancy_pct)}</span></div>
+      )}
+      {s.price_min !== null && s.price_max !== null && (
+        <div><span>Fourchette</span><span className="er-num">{formatEur(s.price_min)} – {formatEur(s.price_max)}</span></div>
+      )}
     </div>
   </div>
 );
@@ -102,7 +96,7 @@ function axisPosition(label: string | null, ends: [string[], string[]]): number 
 
 const PRIORITY_LABEL: Record<string, string> = { high: "Priorité élevée", medium: "Priorité moyenne", low: "Priorité complémentaire" };
 
-const CompCell = ({ v }: { v: string | null }) => (v ? <>{v}</> : <span className="er-na">{UNKNOWN}</span>);
+const CompCell = ({ v }: { v: string | null }) => (v ? <>{v}</> : null);
 
 function ComparablesTable({ rows }: { rows: ReportComparable[] }) {
   return (
@@ -135,9 +129,9 @@ function ComparablesTable({ rows }: { rows: ReportComparable[] }) {
             <td><CompCell v={c.location} /></td>
             <td className="er-num">{c.bedrooms !== null ? c.bedrooms : <span className="er-na">—</span>}</td>
             <td className="er-num">{c.capacity !== null ? `${c.capacity} pers.` : <span className="er-na">—</span>}</td>
-            <td>{c.highlights.length > 0 ? c.highlights.slice(0, 3).join(" · ") : <span className="er-na">{UNKNOWN}</span>}</td>
+            <td>{c.highlights.length > 0 ? c.highlights.slice(0, 3).join(" · ") : null}</td>
             <td className="er-num">
-              {c.displayed_price !== null ? `${formatEur(c.displayed_price)} / nuit` : <span className="er-na">{UNKNOWN}</span>}
+              {c.displayed_price !== null ? `${formatEur(c.displayed_price)} / nuit` : null}
               {(c.platform || c.observed_at) && (
                 <div className="er-small">
                   {[c.platform, c.observed_at ? formatDateFr(c.observed_at) : null].filter(Boolean).join(" · ")}
@@ -209,6 +203,7 @@ export default function OwnerReportDocument({ data, photoUrls, preview, onFit }:
   const maxProjRevenue = Math.max(1, ...projRows.map((r) => r.revenue));
   const coverUrl = data.cover.photo ? photoUrls[data.cover.photo.id] : undefined;
   const galleryPhotos = data.property.photos.filter((ph) => ph.id !== data.cover.photo?.id);
+  const knownPropertyFacts = data.property.facts.filter((fact) => fact.value !== null && fact.value.trim() !== "");
 
   const priceAxis = axisPosition(data.positioning.label, [
     ["accessible", "économique", "entrée"],
@@ -251,28 +246,30 @@ export default function OwnerReportDocument({ data, photoUrls, preview, onFit }:
           <h2 className="er-title">Votre potentiel locatif</h2>
           <p className="er-lead">{data.synthesis.explanation}</p>
 
-          <div className="er-hero-kpi">
-            <div className="er-kpi-label">Potentiel locatif annuel</div>
-            <div className={`er-kpi-value ${data.synthesis.annual_revenue === null ? "er-na" : ""}`}>
-              {data.synthesis.annual_revenue !== null ? formatEur(data.synthesis.annual_revenue) : UNKNOWN}
+          {data.synthesis.annual_revenue !== null && (
+            <div className="er-hero-kpi">
+              <div className="er-kpi-label">Potentiel locatif annuel</div>
+              <div className="er-kpi-value">{formatEur(data.synthesis.annual_revenue)}</div>
+              <div className="er-kpi-sub">Revenu locatif brut estimé sur douze mois</div>
             </div>
-            <div className="er-kpi-sub">Revenu locatif brut estimé sur douze mois</div>
-          </div>
+          )}
 
-          <div className="er-kpis er-kpis-2">
-            <div className="er-kpi">
-              <div className="er-kpi-label">Occupation estimée</div>
-              <div className={`er-kpi-value ${data.synthesis.annual_occupancy_pct === null ? "er-na" : ""}`}>
-                {data.synthesis.annual_occupancy_pct !== null ? formatPct(data.synthesis.annual_occupancy_pct) : UNKNOWN}
-              </div>
+          {(data.synthesis.annual_occupancy_pct !== null || data.synthesis.adr_weighted !== null) && (
+            <div className="er-kpis er-kpis-2">
+              {data.synthesis.annual_occupancy_pct !== null && (
+                <div className="er-kpi">
+                  <div className="er-kpi-label">Occupation estimée</div>
+                  <div className="er-kpi-value">{formatPct(data.synthesis.annual_occupancy_pct)}</div>
+                </div>
+              )}
+              {data.synthesis.adr_weighted !== null && (
+                <div className="er-kpi">
+                  <div className="er-kpi-label">Prix moyen pondéré</div>
+                  <div className="er-kpi-value">{formatEur(data.synthesis.adr_weighted)} / nuit</div>
+                </div>
+              )}
             </div>
-            <div className="er-kpi">
-              <div className="er-kpi-label">Prix moyen pondéré</div>
-              <div className={`er-kpi-value ${data.synthesis.adr_weighted === null ? "er-na" : ""}`}>
-                {data.synthesis.adr_weighted !== null ? `${formatEur(data.synthesis.adr_weighted)} / nuit` : UNKNOWN}
-              </div>
-            </div>
-          </div>
+          )}
 
           <h3 className="er-h2">Vos tarifs par saison</h3>
           <div className="er-seasons">
@@ -295,15 +292,16 @@ export default function OwnerReportDocument({ data, photoUrls, preview, onFit }:
         <>
           <p className="er-eyebrow">Le bien</p>
           <h2 className="er-title">Le logement</h2>
-          <p className="er-subtitle">Caractéristiques retenues</p>
-          <div className="er-facts">
-            {data.property.facts.map((f) => (
-              <div className="er-fact" key={f.key}>
-                <span>{f.label}</span>
-                <span className={f.value === null ? "er-na" : ""}>{f.value ?? UNKNOWN}</span>
+          {knownPropertyFacts.length > 0 && (
+            <>
+              <p className="er-subtitle">Caractéristiques retenues</p>
+              <div className="er-facts">
+                {knownPropertyFacts.map((f) => (
+                  <div className="er-fact" key={f.key}><span>{f.label}</span><span>{f.value}</span></div>
+                ))}
               </div>
-            ))}
-          </div>
+            </>
+          )}
 
           {data.property.amenities.length > 0 && (
             <>
@@ -337,9 +335,9 @@ export default function OwnerReportDocument({ data, photoUrls, preview, onFit }:
         <>
           <p className="er-eyebrow">Emplacement</p>
           <h2 className="er-title">Localisation</h2>
-          <p className="er-lead">
-            {[data.location.address, data.location.district, data.location.city].filter(Boolean).join(" · ") || UNKNOWN}
-          </p>
+          {[data.location.address, data.location.district, data.location.city].some(Boolean) && (
+            <p className="er-lead">{[data.location.address, data.location.district, data.location.city].filter(Boolean).join(" · ")}</p>
+          )}
 
           {data.location.distances.length > 0 && (
             <>
@@ -359,9 +357,7 @@ export default function OwnerReportDocument({ data, photoUrls, preview, onFit }:
                 {data.location.pois.slice(0, 10).map((poi) => (
                   <div className="er-fact" key={`${poi.name}-${poi.category}`}>
                     <span>{poi.category} — {poi.name}</span>
-                    <span className={poi.distance_m === null ? "er-na" : "er-num"}>
-                      {poi.distance_m !== null ? formatDistance(poi.distance_m) : UNKNOWN}
-                    </span>
+                    {poi.distance_m !== null && <span className="er-num">{formatDistance(poi.distance_m)}</span>}
                   </div>
                 ))}
               </div>
@@ -393,18 +389,14 @@ export default function OwnerReportDocument({ data, photoUrls, preview, onFit }:
           <h2 className="er-title">Le marché local</h2>
 
           <div className="er-kpis">
-            <div className="er-kpi">
+            {data.market.adr !== null && <div className="er-kpi">
               <div className="er-kpi-label">Prix moyen observé</div>
-              <div className={`er-kpi-value ${data.market.adr === null ? "er-na" : ""}`}>
-                {data.market.adr !== null ? formatEur(data.market.adr) : UNKNOWN}
-              </div>
-            </div>
-            <div className="er-kpi">
+              <div className="er-kpi-value">{formatEur(data.market.adr)}</div>
+            </div>}
+            {data.market.occupancy_pct !== null && <div className="er-kpi">
               <div className="er-kpi-label">Occupation moyenne</div>
-              <div className={`er-kpi-value ${data.market.occupancy_pct === null ? "er-na" : ""}`}>
-                {data.market.occupancy_pct !== null ? formatPct(data.market.occupancy_pct) : UNKNOWN}
-              </div>
-            </div>
+              <div className="er-kpi-value">{formatPct(data.market.occupancy_pct)}</div>
+            </div>}
             <div className="er-kpi">
               <div className="er-kpi-label">Logements comparés</div>
               <div className="er-kpi-value">{data.market.comparables_count}</div>
@@ -493,9 +485,9 @@ export default function OwnerReportDocument({ data, photoUrls, preview, onFit }:
               {data.pricing.seasons.map((s) => (
                 <tr key={s.key}>
                   <td>{s.label}</td>
-                  <td className="er-num">{s.nights_sellable !== null ? s.nights_sellable : <span className="er-na">{UNKNOWN}</span>}</td>
-                  <td className="er-num">{s.nights_booked !== null ? Math.round(s.nights_booked) : <span className="er-na">{UNKNOWN}</span>}</td>
-                  <td className="er-num">{s.revenue !== null ? formatEur(s.revenue) : <span className="er-na">{UNKNOWN}</span>}</td>
+                  <td className="er-num">{s.nights_sellable !== null ? s.nights_sellable : null}</td>
+                  <td className="er-num">{s.nights_booked !== null ? Math.round(s.nights_booked) : null}</td>
+                  <td className="er-num">{s.revenue !== null ? formatEur(s.revenue) : null}</td>
                 </tr>
               ))}
             </tbody>
@@ -509,12 +501,10 @@ export default function OwnerReportDocument({ data, photoUrls, preview, onFit }:
           <p className="er-eyebrow">Douze mois</p>
           <h2 className="er-title">Projection annuelle</h2>
 
-          <div className="er-hero-kpi">
+          {data.projection.annual_revenue !== null && <div className="er-hero-kpi">
             <div className="er-kpi-label">Potentiel locatif annuel</div>
-            <div className={`er-kpi-value ${data.projection.annual_revenue === null ? "er-na" : ""}`}>
-              {data.projection.annual_revenue !== null ? formatEur(data.projection.annual_revenue) : UNKNOWN}
-            </div>
-          </div>
+            <div className="er-kpi-value">{formatEur(data.projection.annual_revenue)}</div>
+          </div>}
 
           <table className="er-table">
             <colgroup><col style={{ width: "30%" }} /><col /><col /><col /><col /></colgroup>
