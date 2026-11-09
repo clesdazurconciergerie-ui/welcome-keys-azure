@@ -782,15 +782,15 @@ export function buildPropertySummary(
   facts: ResolvedFact[],
 ): PropertySummary {
   return {
-    positionnement: ai?.positioning.label ?? null,
-    standing: ai?.scores.STANDING_SCORE ?? null,
+    positionnement: ai?.positioning?.label ?? null,
+    standing: ai?.scores?.STANDING_SCORE ?? null,
     forces: (ai?.strengths ?? []).map((s) => s.label),
     faiblesses: (ai?.weaknesses ?? []).map((s) => s.label),
     usp: (ai?.usp ?? []).map((s) => s.label),
-    clientele_cible: { primary: ai?.target.primary ?? null, secondary: ai?.target.secondary ?? [] },
+    clientele_cible: { primary: ai?.target?.primary ?? null, secondary: ai?.target?.secondary ?? [] },
     points_a_ameliorer: (ai?.recommendations ?? []).map((r) => r.label),
-    potentiel_locatif: ai?.summary.potentiel_locatif ?? null,
-    risques: ai?.summary.risques ?? [],
+    potentiel_locatif: ai?.summary?.potentiel_locatif ?? null,
+    risques: ai?.summary?.risques ?? [],
     conflits: facts.filter((f) => f.conflict).map((f) => f.conflict!.message),
     confiance: confidenceBand(ai?.global_confidence ?? null),
   };

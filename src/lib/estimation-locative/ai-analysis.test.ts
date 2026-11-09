@@ -291,6 +291,16 @@ describe("échec de l'analyse et résumé", () => {
     expect(s.conflits).toHaveLength(1);
     expect(s.confiance).toBe("HIGH");
   });
+
+  it("accepte un ancien résultat IA partiel sans bloc de positionnement", () => {
+    const legacy = { features: [], strengths: [], weaknesses: [], usp: [], recommendations: [] } as any;
+    const summary = buildPropertySummary(legacy, []);
+
+    expect(summary.positionnement).toBeNull();
+    expect(summary.standing).toBeNull();
+    expect(summary.clientele_cible).toEqual({ primary: null, secondary: [] });
+    expect(summary.potentiel_locatif).toBeNull();
+  });
 });
 
 describe("utilitaires", () => {

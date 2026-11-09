@@ -553,7 +553,10 @@ export function computePages(d: EstimationReportData): ReportPageKey[] {
   if (d.comparables.market.length || d.comparables.online.length) pages.push("comparables");
   if (d.pricing.seasons.some((s) => s.price_recommended !== null)) pages.push("pricing");
   if (hasEngineNumbers) pages.push("projection");
-  if (d.positioning.label || d.positioning.advantages.length || d.positioning.differentiators.length || d.positioning.target_primary) pages.push("positioning");
+  const positioning = d.positioning;
+  if (positioning && (positioning.label || positioning.advantages.length || positioning.differentiators.length || positioning.target_primary)) {
+    pages.push("positioning");
+  }
   if (d.recommendations.length) pages.push("recommendations");
   pages.push("method", "conclusion");
   return pages;

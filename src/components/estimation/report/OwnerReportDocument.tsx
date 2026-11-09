@@ -204,8 +204,16 @@ export default function OwnerReportDocument({ data, photoUrls, preview, onFit }:
   const coverUrl = data.cover.photo ? photoUrls[data.cover.photo.id] : undefined;
   const galleryPhotos = data.property.photos.filter((ph) => ph.id !== data.cover.photo?.id);
   const knownPropertyFacts = data.property.facts.filter((fact) => fact.value !== null && fact.value.trim() !== "");
+  const positioning = data.positioning ?? {
+    label: null,
+    advantages: [],
+    differentiators: [],
+    target_primary: null,
+    target_secondary: [],
+    usp: [],
+  };
 
-  const priceAxis = axisPosition(data.positioning.label, [
+  const priceAxis = axisPosition(positioning.label, [
     ["accessible", "économique", "entrée"],
     ["premium", "haut de gamme", "élevé", "luxe"],
   ]);
@@ -563,7 +571,7 @@ export default function OwnerReportDocument({ data, photoUrls, preview, onFit }:
         <>
           <p className="er-eyebrow">Marché</p>
           <h2 className="er-title">Positionnement du logement</h2>
-          {data.positioning.label && <p className="er-subtitle">{data.positioning.label}</p>}
+          {positioning.label && <p className="er-subtitle">{positioning.label}</p>}
 
           {priceAxis !== null && (
             <div className="er-axis">
@@ -573,33 +581,33 @@ export default function OwnerReportDocument({ data, photoUrls, preview, onFit }:
             </div>
           )}
 
-          {data.positioning.advantages.length > 0 && (
+          {positioning.advantages.length > 0 && (
             <>
               <h3 className="er-h2">Vos avantages concurrentiels</h3>
-              <ul className="er-list">{data.positioning.advantages.slice(0, 6).map((a) => <li key={a}>{a}</li>)}</ul>
+              <ul className="er-list">{positioning.advantages.slice(0, 6).map((a) => <li key={a}>{a}</li>)}</ul>
             </>
           )}
 
-          {data.positioning.differentiators.length > 0 && (
+          {positioning.differentiators.length > 0 && (
             <>
               <h3 className="er-h2">Ce qui distingue votre logement</h3>
-              <ul className="er-list">{data.positioning.differentiators.slice(0, 5).map((a) => <li key={a}>{a}</li>)}</ul>
+              <ul className="er-list">{positioning.differentiators.slice(0, 5).map((a) => <li key={a}>{a}</li>)}</ul>
             </>
           )}
 
-          {(data.positioning.target_primary || data.positioning.target_secondary.length > 0) && (
+          {(positioning.target_primary || positioning.target_secondary.length > 0) && (
             <>
               <h3 className="er-h2">Clientèle cible</h3>
               <p className="er-lead">
-                {[data.positioning.target_primary, ...data.positioning.target_secondary].filter(Boolean).join(" · ")}
+                {[positioning.target_primary, ...positioning.target_secondary].filter(Boolean).join(" · ")}
               </p>
             </>
           )}
 
-          {data.positioning.usp.length > 0 && (
+          {positioning.usp.length > 0 && (
             <>
               <h3 className="er-h2">Proposition de valeur</h3>
-              <ul className="er-list">{data.positioning.usp.slice(0, 4).map((u) => <li key={u}>{u}</li>)}</ul>
+              <ul className="er-list">{positioning.usp.slice(0, 4).map((u) => <li key={u}>{u}</li>)}</ul>
             </>
           )}
         </>
